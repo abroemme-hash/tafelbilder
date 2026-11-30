@@ -1,0 +1,12 @@
+BILDPROMPTS für AIS.chat, GPT, Canva oder Gemini (Englisch)
+
+Bild 1 - Einstieg: beschlagener Spiegel
+Flat, friendly educational illustration, landscape 16:9. A bathroom mirror above a sink, the mirror surface fogged with many tiny water droplets, one finger-wiped stripe shows a clear reflection of the tiled wall. A shower with warm water in the background. Calm colors with sage green accents, clear outlines, high contrast. No people, no text, no letters, no logos, no watermark.
+
+Bild 2 - Kochtopf: sichtbare Wolke
+Flat educational illustration, landscape 16:9. A cooking pot on a stove with boiling water and bubbles. Directly above the water there is a clearly visible empty gap, and only higher up a white misty cloud begins. Calm colors with sage green accents, clear outlines. No people, no text, no arrows, no logos, no watermark.
+
+Bild 3 - Drei Aggregatzustände
+Flat educational illustration, landscape 16:9, three identical drinking glasses side by side with equal spacing. Left: ice cubes. Middle: liquid water, half full. Right: a closed glass jar that looks completely clear and empty (water vapour is invisible), with no cloud, no mist, no droplets. Plain light background, clear outlines. No text, no logos, no watermark.
+
+Nach dem Erzeugen prüfen: Ist im rechten Glas wirklich nichts Sichtbares? Ist über dem Topf unten eine klare Lücke? Kein Text im Bild?

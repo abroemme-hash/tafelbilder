@@ -1,0 +1,4 @@
+﻿const C='tafel-202611281917',F=['./','./index.html','./widgets.js','./bilder.js','./pptx.js','./fonts/ABeeZee-Regular.ttf','./fonts/ABeeZee-Italic.ttf','./design.css','./manifest.webmanifest','./icon.svg','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/qrcode.js','./icons/taskcards.png','./icons/bibox.png','./icons/shysafari.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request)))});

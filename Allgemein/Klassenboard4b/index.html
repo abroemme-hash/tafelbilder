@@ -1,0 +1,725 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Klassenboard U-Bahn</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Idee: Der Tag ist eine U-Bahn-Linie. Jede Stunde ist eine Haltestelle, "Du bist hier" zeigt die aktuelle.
+   Format: feste Bühne 16:9, die sich in das Fenster einpasst. Alle Größen in cqw (1 % der Bühnenbreite),
+   dadurch sieht das Board auf jedem Bildschirm gleich aus.
+   Schrift: ABeeZee, lokal eingebunden (für Leseanfänger gestaltet, einfache Buchstabenformen). */
+@font-face{font-family:'ABeeZee';src:url('fonts/ABeeZee-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+:root{
+  --paper:#F6FAFE; --ink:#1B2744; --pencil:#2B3A66; --acc:#C8334D; --line:#E0475F; --blue:#1F59A8;
+  --w1:#F8D56B; --w2:#F5A3B7; --w3:#98D9BE; --w4:#9CC8F2; --w5:#F7BA8C; --board:#F7D63C;
+  --rad:26px 34px 22px 38px / 34px 22px 38px 26px;
+  --rad-s:16px 22px 14px 24px / 22px 14px 24px 16px;
+  --f:'ABeeZee','Verdana','Arial',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;color:var(--ink);font-family:var(--f);
+  background:var(--paper) url("img/papier.jpg") center/cover fixed;
+  display:grid;place-items:center;padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:4px solid var(--w4);outline-offset:3px}
+.tab{font-variant-numeric:tabular-nums}
+
+/* ---------- Bühne 16:9 ---------- */
+.stage{
+  position:relative;container-type:size;
+  width:min(calc(100vw - 32px),calc((100vh - 16px) * 16 / 9));
+  height:min(calc((100vw - 32px) * 9 / 16),calc(100vh - 16px));
+  font-size:1.12cqw;line-height:1.25;hyphens:auto;
+  display:grid;gap:1.1cqw;padding:1.2cqw;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);
+  grid-template-rows:8.2cqw minmax(0,1fr) 16.6cqw 7cqw auto;
+  grid-template-areas:"head head head" "timer hw day" "line line line" "spruch spruch spruch" "links links links";
+}
+.links{grid-area:links;text-align:center;font-size:8pt;line-height:1.3;color:var(--ink)}
+.links a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.links a:hover,.links a:focus-visible{color:var(--acc)}
+.links .sep2{margin:0 .7em;opacity:.6}
+.head{grid-area:head}.day{grid-area:day}.now{grid-area:now}.timer{grid-area:timer}.lineblk{grid-area:line}.spruch{grid-area:spruch}
+.day{--tone:var(--w4)}.now{--tone:var(--w1)}.lineblk{--tone:var(--w5)}.spruch{--tone:var(--w2)}
+
+/* ---------- Karte: Buntstiftrahmen + Aquarellfläche ---------- */
+.panel{position:relative;isolation:isolate;padding:1.1cqw 1.5cqw;min-width:0;min-height:0;--fill:#fff}
+.panel::before{
+  content:"";position:absolute;inset:0;z-index:-2;border:.2cqw solid var(--pencil);border-radius:var(--rad);
+  background:var(--fill);filter:url(#rough);
+}
+.panel::after{
+  content:"";position:absolute;inset:.4cqw;z-index:-1;pointer-events:none;opacity:.75;mix-blend-mode:multiply;
+  background:
+    radial-gradient(60% 75% at 12% 18%,var(--tone) 0%,transparent 72%),
+    radial-gradient(42% 55% at 94% 90%,var(--tone) 0%,transparent 70%);
+  filter:url(#wash);
+}
+.tag{font-weight:600;font-size:1.5cqw;color:var(--acc);display:block;margin-bottom:.3cqw}
+
+/* ---------- Kopf ---------- */
+.head{
+  position:relative;display:flex;align-items:center;padding:0 2cqw;border-radius:var(--rad);
+  border:.2cqw solid var(--pencil);background:#cfe6fa url("img/skyline.jpg") center 78%/cover;
+  box-shadow:.25cqw .25cqw 0 rgba(27,39,68,.18);
+}
+.greet-text{position:relative;z-index:2;min-width:0;max-width:62%;background:rgba(255,255,255,.84);padding:.5cqw 1.6cqw .6cqw;border-radius:var(--rad-s);border:.16cqw solid var(--pencil)}
+.greet-text h1{font-weight:700;font-size:3.4cqw;line-height:1.05;color:var(--acc);text-shadow:0 0 .5cqw #fff,0 0 .2cqw #fff,.1cqw .1cqw 0 #fff}
+.greet-text .sub{font-weight:500;font-size:1.6cqw;margin-top:.4cqw;text-shadow:0 0 .5cqw #fff,0 0 .2cqw #fff,.1cqw .1cqw 0 #fff}
+.baer{position:absolute;right:1.5%;bottom:-.3cqw;height:106%;width:auto;mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 78%,transparent);mask-image:radial-gradient(closest-side,#000 78%,transparent);pointer-events:none;z-index:1}
+.bubble{
+  position:absolute;z-index:3;right:calc(1.5% + 12.5cqw);top:1.1cqw;font-weight:600;font-size:1.9cqw;background:#fff;
+  border:.2cqw solid var(--pencil);border-radius:var(--rad-s);padding:.2cqw 1.2cqw;transform:rotate(3deg);
+  box-shadow:.2cqw .2cqw 0 rgba(27,39,68,.2);
+}
+.bubble::after{content:"";position:absolute;left:1.4cqw;bottom:-.75cqw;width:1.1cqw;height:1.1cqw;background:#fff;border-right:.2cqw solid var(--pencil);border-bottom:.2cqw solid var(--pencil);transform:rotate(45deg) skew(8deg,8deg)}
+
+/* ---------- Tag + Datum ---------- */
+.date-de{font-weight:700;font-size:3.5cqw;line-height:1.1;margin-top:.2cqw}
+.wd{font-weight:600;font-size:2.1cqw;line-height:1.15;margin-top:.4cqw;overflow-wrap:break-word}
+.sep{border:0;border-top:.15cqw dashed var(--pencil);opacity:.4;margin:.8cqw 0}
+.date-en{font-weight:500;font-size:1.9cqw;line-height:1.2;color:var(--blue)}
+.ord{color:var(--acc);font-weight:700}
+
+/* ---------- Jetzt + Gleich ---------- */
+.now-main{display:flex;align-items:center;gap:1.2cqw}
+.bigchip{
+  width:6.2cqw;height:6.2cqw;border-radius:.9cqw;flex:none;font-size:0;
+  background:var(--sc,#fff) center/100% 100% no-repeat;border:.22cqw solid var(--pencil);box-shadow:0 0 0 .26cqw var(--sc,transparent);
+}
+.now-name{font-weight:700;font-size:2.7cqw;line-height:1.05}
+.now-time{font-weight:400;font-size:1.5cqw;margin-top:.3cqw}
+.now-left{font-weight:600;color:var(--acc);font-size:1.5cqw;margin-top:.1cqw}
+.next{
+  margin-top:.7cqw;padding-top:.6cqw;border-top:.15cqw dashed var(--pencil);display:flex;align-items:center;gap:.9cqw;flex-wrap:wrap;
+  font-weight:600;font-size:1.8cqw;
+}
+.next .chip{
+  width:3.6cqw;height:3.6cqw;border-radius:.5cqw;flex:none;font-size:0;
+  background:var(--sc,#fff) var(--img) center/100% 100% no-repeat;border:.16cqw solid var(--pencil);box-shadow:0 0 0 .16cqw var(--sc,transparent);
+}
+.next small{font-weight:400;font-size:1.3cqw;opacity:.85}
+
+/* ---------- Abfahrtstafel-Timer ---------- */
+.timer{--fill:var(--board);--tone:var(--w1);display:flex;flex-direction:column;justify-content:space-between}
+.timer::after{opacity:.3}
+.timer .tag{color:var(--ink);font-size:1.8cqw;margin-bottom:0}
+.clock{font-weight:700;line-height:1;font-size:5.2cqw;display:flex;align-items:center;color:var(--ink)}
+.clock input{font:inherit;color:inherit;font-variant-numeric:tabular-nums;width:1.55em;text-align:center;padding:0;margin:0;background:transparent;border:0;border-radius:.8cqw;line-height:1}
+.clock input:focus{outline:.25cqw solid var(--w4)}
+.clock input:read-only{background:transparent;border-color:transparent;outline:none}
+.clock .colon{opacity:.6;padding-bottom:.08em}
+.clock.warn{color:var(--acc)}
+.clock.done{animation:blink .6s steps(2) infinite;color:var(--acc)}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.clock.done{animation:none}}
+.bar{height:1.1cqw;border:.18cqw solid var(--pencil);border-radius:var(--rad-s);background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--line);transition:width .4s linear;border-right:.15cqw solid var(--pencil)}
+.ctl{display:flex;flex-wrap:wrap;gap:.5cqw;align-items:center}
+.btn{
+  appearance:none;border:.16cqw solid var(--pencil);border-radius:var(--rad-s);background:#fff;font-weight:600;
+  font-size:1.25cqw;padding:.1cqw .9cqw;min-height:2.6cqw;min-width:2.6cqw;box-shadow:.15cqw .15cqw 0 rgba(27,39,68,.25);
+}
+.btn:active{transform:translate(.15cqw,.15cqw);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.go{background:var(--acc);color:#fff;font-size:1.7cqw;padding:.1cqw 2.2cqw;min-height:3.1cqw}
+.timer .btn{font-size:1cqw;min-height:2.1cqw;min-width:2.1cqw;padding:.05cqw .7cqw;border-width:.14cqw;box-shadow:.1cqw .1cqw 0 rgba(27,39,68,.25)}
+.timer .btn.go{font-size:1.3cqw;min-height:2.5cqw;padding:.05cqw 1.7cqw}
+
+/* ---------- Hausaufgaben ---------- */
+.hw{grid-area:hw;--tone:var(--w3);display:flex;flex-direction:column}
+.hw-head{display:flex;justify-content:space-between;align-items:center;gap:1cqw;margin-bottom:.5cqw}
+.hw-head .tag{margin:0;font-size:1.8cqw}
+.btn.sm{font-size:1cqw;min-height:2.1cqw;min-width:2.1cqw;padding:.05cqw .8cqw;border-width:.14cqw;box-shadow:.1cqw .1cqw 0 rgba(27,39,68,.25)}
+.hw-list{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:.5cqw;flex:1;min-height:0;overflow:hidden}
+.hw-item{display:flex;align-items:center;gap:.8cqw;min-width:0;cursor:pointer;border-radius:.6cqw;padding:.15cqw .3cqw;margin:-.15cqw -.3cqw}
+.hw-item:hover{background:rgba(255,255,255,.7)}
+.hw-item:focus-visible{outline:.2cqw solid var(--w4);outline-offset:.1cqw}
+.hw-img{width:2.4cqw;height:2.4cqw;border-radius:.5cqw;flex:none;background:var(--sc,#fff) var(--img) center/100% 100% no-repeat;border:.14cqw solid var(--pencil);box-shadow:0 0 0 .14cqw var(--sc,transparent)}
+.hw-t{min-width:0;display:block}
+.hw-task{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-weight:500;font-size:1.15cqw;line-height:1.15;overflow-wrap:anywhere}
+.hw-fach{font-weight:700}
+.hw-due{display:block;font-size:.95cqw;color:#5B6580;line-height:1.2}
+.hw-item.today .hw-img{width:3.4cqw;height:3.4cqw;border-width:.18cqw}
+.hw-item.today .hw-task{color:var(--acc);font-weight:700;font-size:1.65cqw}
+.hw-item.today .hw-due{color:var(--acc);font-weight:700;font-size:1.05cqw;text-transform:uppercase;letter-spacing:.04em}
+.hw-empty{font-weight:600;font-size:1.6cqw;color:#5B6580}
+.hw-more{font-weight:600;font-size:1cqw;color:#5B6580}
+
+/* ---------- Eingabefenster ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(27,39,68,.55);display:grid;place-items:center;padding:16px}
+.modal-card{
+  width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.35;
+  border:3px solid var(--pencil);border-radius:18px;padding:22px 24px;box-shadow:6px 6px 0 rgba(27,39,68,.3);
+}
+.modal-card.small{width:min(420px,100%)}
+#hwDelTxt{margin:0;overflow-wrap:anywhere}
+.modal-card h2{font-size:22px;margin:0 0 12px;color:var(--acc)}
+.modal-card h3{font-size:16px;margin:20px 0 8px}
+.modal-card label{display:block;font-weight:600;margin:12px 0 4px}
+.modal-card select,.modal-card input{width:100%;font:inherit;padding:9px 10px;border:2px solid var(--pencil);border-radius:10px;background:#fff;color:var(--ink)}
+.modal-card select:focus-visible,.modal-card input:focus-visible,.m-btn:focus-visible{outline:3px solid var(--w4);outline-offset:2px}
+.m-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.m-btn{font:inherit;font-weight:600;padding:9px 18px;border:2px solid var(--pencil);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.m-btn.primary{background:var(--acc);color:#fff}
+.m-msg{margin:10px 0 0;font-weight:600}
+.m-msg.err{color:var(--acc)}
+.m-msg.ok{color:#12804A}
+.m-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.m-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid #D5DBE8;border-radius:10px}
+.m-list .m-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.m-list .m-btn{padding:4px 12px;font-size:14px}
+.m-empty{color:#5B6580}
+.hint{font-size:14px;color:#5B6580;margin:12px 0 0}
+
+/* ---------- Die Linie ---------- */.lineblk{display:grid;grid-template-rows:auto 1fr;padding-block:.9cqw .8cqw}
+.line-head{display:flex;align-items:center;gap:.8cqw}
+.sign{font-weight:700;font-size:1.4cqw;background:var(--line);color:#fff;border:.18cqw solid var(--pencil);border-radius:.6cqw;padding:0 .8cqw;transform:rotate(-2deg);line-height:1.5}
+.line-head .tag{margin:0;font-size:1.7cqw}
+.klasse{margin-left:auto;font-size:1.3cqw;opacity:.85}
+.line{--cy:6.2cqw;display:flex;align-items:flex-start}
+.stop{
+  --sz:5.6cqw;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;position:relative;text-align:center;
+  padding:calc(var(--cy) - var(--sz) / 2) .2cqw 0;
+}
+.stop.brk{flex:.6 1 0;--sz:1.8cqw}
+.stop.now{--sz:6.6cqw}
+.stop.now.brk{--sz:2.6cqw}
+.stop::before{
+  content:"";position:absolute;left:0;right:0;top:calc(var(--cy) - .4cqw);height:.8cqw;background:var(--line);border-block:.15cqw solid var(--pencil);
+}
+.stop:first-child::before{left:50%}
+.stop:last-child::before{right:50%}
+.stop.up::before{background:#fff}
+.dot{
+  position:relative;z-index:1;width:var(--sz);height:var(--sz);border-radius:.9cqw;font-size:0;
+  background:var(--sc,#fff) var(--img) center/100% 100% no-repeat;border:.22cqw solid var(--pencil);box-shadow:0 0 0 .25cqw var(--sc,transparent);
+}
+.stop.brk .dot{background:#fff;box-shadow:none;border-radius:50%}
+.stop.now .dot{box-shadow:0 0 0 .35cqw var(--w1),0 0 0 .55cqw var(--pencil)}
+.stop .nm{font-weight:700;font-size:1.4cqw;line-height:1.1;margin-top:.55cqw;max-width:100%}
+.stop .tm{font-weight:400;font-size:1.1cqw;opacity:.85}
+.stop.brk .nm{color:var(--blue);font-size:1.15cqw}
+.stop.past .dot{filter:grayscale(1);opacity:.8;box-shadow:0 0 0 .25cqw #BBC1CC}
+.stop.past .nm,.stop.past .tm{color:#6B7384}
+.here{
+  position:absolute;top:0;left:50%;translate:-50% 0;font-weight:600;font-size:1.2cqw;white-space:nowrap;z-index:2;
+  background:#fff;color:var(--acc);border:.18cqw solid var(--pencil);border-radius:var(--rad-s);padding:0 .8cqw 0 .4cqw;display:flex;align-items:center;
+}
+.zug{height:1.6cqw;width:auto;mix-blend-mode:multiply;margin-right:.3cqw}
+.here::after{content:"";position:absolute;left:50%;bottom:-.5cqw;margin-left:-.4cqw;width:.7cqw;height:.7cqw;background:#fff;border-right:.18cqw solid var(--pencil);border-bottom:.18cqw solid var(--pencil);transform:rotate(45deg)}
+.ok{display:none;position:absolute;left:50%;top:var(--cy);translate:-50% -50%;width:calc(var(--sz) * .85);height:calc(var(--sz) * .85);z-index:3;pointer-events:none;filter:drop-shadow(0 0 .12cqw #fff) drop-shadow(0 0 .12cqw #fff) drop-shadow(0 0 .2cqw #fff)}
+.ok svg{display:block;width:100%;height:100%}
+.stop.past:not(.brk) .ok{display:block}
+
+/* ---------- Mutmachspruch ---------- */
+.spruch{display:flex;align-items:center;gap:1.6cqw}
+.spruch .tag{margin:0;flex:none;max-width:12cqw}
+.spruch-text{font-weight:600;font-size:2.3cqw;line-height:1.2;text-wrap:balance;flex:1 1 auto;min-width:0}
+.spruch .btn{flex:none}
+/* ---------- Skyline als Hintergrund der ganzen Bühne ---------- */
+.stage{background:url("img/skyline.jpg") center/cover no-repeat;border-radius:1.4cqw;gap:.9cqw;padding:1cqw;grid-template-rows:13cqw minmax(0,1fr) 15.4cqw 6cqw auto}
+.head{align-items:flex-start;padding:0;border:0;background:none;box-shadow:none}
+.greet-text{max-width:48%;background:rgba(255,255,255,.9)}
+.baer{height:78%;bottom:0}
+.bubble{top:2.4cqw;right:calc(1.5% + 10cqw)}
+.panel{--fill:rgba(255,255,255,.92)}
+.panel.timer{--fill:var(--board)}
+.links{justify-self:center;background:rgba(255,255,255,.92);border-radius:2cqw;padding:0 1.2cqw}
+/* ---------- Jahreszeiten: Farbschleier über der Skyline, fallende Teilchen, Zeichnung im Kopf ---------- */
+.stage{background:linear-gradient(var(--veil1,transparent),var(--veil2,transparent)),var(--sky,url("img/skyline.jpg")) center/cover no-repeat}
+.stage[data-season="winter"]{--veil1:rgba(220,236,255,.45);--veil2:rgba(255,255,255,.55)}
+.stage[data-season="advent"]{--veil1:rgba(28,38,92,.58);--veil2:rgba(112,48,70,.34)}
+.stage[data-season="fruehling"]{--veil1:rgba(190,235,205,.34);--veil2:rgba(255,205,225,.30)}
+.stage[data-season="sommer"]{--veil1:rgba(120,200,255,.28);--veil2:rgba(255,214,90,.34)}
+.stage[data-season="herbst"]{--veil1:rgba(255,180,90,.34);--veil2:rgba(170,80,30,.30)}
+.stage[data-season="schulstart"]{--veil1:rgba(140,200,255,.26);--veil2:rgba(255,230,120,.30)}
+.stage[data-season="halbjahr"]{--veil1:rgba(160,180,235,.34);--veil2:rgba(235,240,255,.40)}
+.stage[data-season="ferien"]{--veil1:rgba(60,190,225,.34);--veil2:rgba(255,196,100,.40)}
+.fall{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.fall i{position:absolute;top:-4cqw;width:var(--s);height:var(--s);animation:fall var(--d) linear infinite;animation-delay:var(--w);background:var(--img) center/contain no-repeat}
+@keyframes fall{to{transform:translate(var(--x),62cqw) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.fall{display:none}}
+.deco{position:absolute;left:58%;bottom:0;height:96%;pointer-events:none;z-index:1}
+.deco svg{display:block;height:100%;width:auto}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="rough" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+    </filter>
+    <filter id="wash" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="28"/>
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="fall" id="fall" aria-hidden="true"></div>
+
+  <header class="head">
+    <div class="greet-text">
+      <h1 id="gruss">Guten Morgen, 4b!</h1>
+      <p class="sub">Schön, dass du da bist!</p>
+    </div>
+    <div class="bubble" id="bubble" aria-hidden="true">Hello!</div>
+    <div class="deco" id="deco" aria-hidden="true"></div>
+    <img class="baer" src="img/baer.jpg" alt="" width="560" height="560">
+  </header>
+
+  <section class="panel day" aria-label="Datum">
+    <span class="tag">Heute ist</span>
+    <div class="date-de tab" id="dateDe">24.11.2026</div>
+    <div class="wd" id="wd">Dienstag</div>
+    <hr class="sep">
+    <div class="date-en tab" id="dateEn">24<span class="ord">th</span> November 2026</div>
+  </section>
+
+  <section class="panel timer" aria-label="Timer">
+    <h2 class="tag">Wir starten in:</h2>
+    <div class="clock" id="clock" role="timer" aria-live="off"><input id="cMin" type="text" inputmode="numeric" maxlength="2" value="05" aria-label="Minuten" autocomplete="off" title="Minuten eintippen"><span class="colon">:</span><input id="cSec" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Sekunden" autocomplete="off" title="Sekunden eintippen"></div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="ctl">
+      <button class="btn go" id="tGo" type="button">Start</button>
+      <button class="btn" id="tReset" type="button">Zurück</button>
+    </div>
+  </section>
+
+  <section class="panel hw" aria-label="Hausaufgaben">
+    <div class="hw-head">
+      <h2 class="tag">Hausaufgaben</h2>
+      <button class="btn sm" id="hwOpen" type="button">Eintragen</button>
+    </div>
+    <ul class="hw-list" id="hwList"></ul>
+  </section>
+
+  <section class="panel lineblk" aria-label="Tagesablauf">
+    <div class="line-head">
+      <h2 class="tag" id="lineTitle">Unser Tag</h2>
+    </div>
+    <div class="line" id="line"></div>
+  </section>
+
+  <section class="panel spruch" aria-label="Mutmachspruch">
+    <h2 class="tag">Mutmach&shy;spruch</h2>
+    <p class="spruch-text" id="spruch">Du schaffst das – Schritt für Schritt!</p>
+    <button class="btn" id="spruchNeu" type="button">Neuer Spruch</button>
+  </section>
+
+  <nav class="links" aria-label="Links">
+    <a href="https://www.shysafari.com/" target="_blank" rel="noopener noreferrer">ShySafari</a><span class="sep2" aria-hidden="true">|</span><a href="https://www.taskcards.de/#/account/3185526b-172e-4384-ab2a-3b35646f1ee9/boards" target="_blank" rel="noopener noreferrer">Taskcards</a><span class="sep2" aria-hidden="true">|</span><a href="https://mein.westermann.de/auth/login?client_id=Nvw0ZA8Z&amp;response_type=code&amp;scope=openid&amp;redirect_uri=https://bibox2.westermann.de/login&amp;state=PwRzS9VoykHwA0cfhBNL&amp;code_challenge_method=S256&amp;code_challenge=qFQ2mUkhyuUIZvh2dPSVX8CP5ehEpAU182HifvK_Gco" target="_blank" rel="noopener noreferrer">BiBox</a><span class="sep2" aria-hidden="true">|</span><a href="https://abroemme-hash.github.io/adventskalender/" target="_blank" rel="noopener noreferrer">Adventskalender</a>
+  </nav>
+
+<div class="modal" id="hwModal" hidden role="dialog" aria-modal="true" aria-labelledby="hwTitle">
+  <div class="modal-card">
+    <h2 id="hwTitle">Hausaufgabe eintragen</h2>
+    <form id="hwForm" novalidate>
+      <label for="hwFach">Fach</label>
+      <select id="hwFach"></select>
+      <label for="hwDate">Fällig am</label>
+      <input id="hwDate" type="date">
+      <label for="hwText">Aufgabe</label>
+      <input id="hwText" type="text" maxlength="70" autocomplete="off" placeholder="z. B. Buch Seite 12, Aufgabe 3">
+      <p class="m-msg" id="hwMsg" hidden></p>
+      <div class="m-actions">
+        <button class="m-btn primary" type="submit">Speichern</button>
+        <button class="m-btn" id="hwClose" type="button">Schließen</button>
+      </div>
+    </form>
+    <h3>Eingetragen</h3>
+    <ul class="m-list" id="hwAdmin"></ul>
+    <p class="hint">Eine Hausaufgabe wird automatisch gelöscht, wenn die letzte Stunde des Fachs am Fälligkeitstag vorbei ist. Die Einträge bleiben nur in diesem Browser gespeichert.</p>
+  </div>
+<div class="modal" id="hwDel" hidden role="dialog" aria-modal="true" aria-labelledby="hwDelTitle">
+  <div class="modal-card small">
+    <h2 id="hwDelTitle">Hausaufgabe löschen?</h2>
+    <p id="hwDelTxt"></p>
+    <div class="m-actions">
+      <button class="m-btn primary" id="hwDelYes" type="button">Löschen</button>
+      <button class="m-btn" id="hwDelNo" type="button">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  document.documentElement.lang='de';
+  function pad(n){return n<10?'0'+n:''+n;}
+  function $(id){return document.getElementById(id);}
+  var TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  var MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function ord(n){var v=n%100;if(v>=11&&v<=13)return'th';switch(n%10){case 1:return'st';case 2:return'nd';case 3:return'rd';default:return'th';}}
+
+  /* ---------- Begrüßung, Sprachen, Datum ---------- */
+  var HELLO=['Hello!','Merhaba!','Dzień dobry!','Bonjour!','Hola!','Привіт!','مرحبا!','Ciao!'];
+  var hi=0;
+  setInterval(function(){hi=(hi+1)%HELLO.length;$('bubble').textContent=HELLO[hi];},4000);
+  function renderHead(now){
+    var h=now.getHours();
+    $('gruss').textContent=(h<11?'Guten Morgen':(h<18?'Guten Tag':'Guten Abend'))+', 4b!';
+    $('wd').textContent=TAGE[now.getDay()];
+    $('dateDe').textContent=pad(now.getDate())+'.'+pad(now.getMonth()+1)+'.'+now.getFullYear();
+    $('dateEn').innerHTML=now.getDate()+'<span class="ord">'+ord(now.getDate())+'</span> '+MONTHS_EN[now.getMonth()]+' '+now.getFullYear();
+  }
+
+  /* ---------- Mutmachsprüche ---------- */
+  var SPRUECHE=[
+    'Du schaffst das – Schritt für Schritt!','Fehler sind Freunde des Lernens.','Übung macht dich immer besser.',
+    'Du bist mutiger, als du denkst.','Jeder Tag ist eine neue Chance.','Du musst nicht perfekt sein, nur du selbst.',
+    'Auch kleine Schritte bringen dich weiter.','Du kannst stolz auf dich sein.','Gemeinsam schaffen wir alles.',
+    'Du bist stärker, als du glaubst.','Heute ist ein guter Tag zum Lernen.','Trau dich, Neues auszuprobieren!',
+    'Mutig sein heißt, es trotzdem zu versuchen.','Du musst nicht alles auf einmal können.','Dein Bestes ist immer gut genug.',
+    'Glaub an dich – wir glauben an dich!','Es ist okay, um Hilfe zu bitten.','Du hast schon so viel geschafft!',
+    'Jeder Fehler bringt dich weiter.','Du bist ein wichtiger Teil unserer Klasse.','Bleib dran – du schaffst das!',
+    'Du wächst mit jeder Herausforderung.','Trau dich, Fragen zu stellen.','Heute wird ein starker Tag.',
+    'Du wirst jeden Tag ein bisschen besser.','Sei stolz auf jeden kleinen Erfolg.','Gemeinsam sind wir stark.',
+    'Du machst das großartig!','Heute ist dein Tag – zeig, was in dir steckt!','Du bist klüger, als du denkst.'
+  ];
+  var sIdx=(function(){var d=new Date();return (d.getFullYear()*366+d.getMonth()*31+d.getDate())%SPRUECHE.length;})();
+  function showSpruch(){$('spruch').textContent=SPRUECHE[sIdx];}
+  $('spruchNeu').addEventListener('click',function(){
+    var n;do{n=Math.floor(Math.random()*SPRUECHE.length);}while(n===sIdx);
+    sIdx=n;showSpruch();
+  });
+  showSpruch();
+
+  /* ---------- Stundenplan als Linie ---------- */
+  var SUBJ={
+    'Deutsch':{abbr:'De',c:'#F28B82',img:'img/fach-deutsch.jpg'},'Mathe':{abbr:'Ma',c:'#8AB4F0',img:'img/fach-mathe.jpg'},
+    'Sachunterricht':{abbr:'Su',c:'#8FD1A0',img:'img/fach-sachunterricht.jpg'},'Musik':{abbr:'Mu',c:'#F7D774',img:'img/fach-musik.jpg'},
+    'Kunst':{abbr:'Ku',c:'#C7A6EC',img:'img/fach-kunst.jpg'},'Lebenskunde':{abbr:'Lk',c:'#C3CAD6',img:'img/fach-lebenskunde.jpg'},
+    'Sport':{abbr:'Sp',c:'#A9B4CC',img:'img/fach-sport.jpg'},'Englisch':{abbr:'En',c:'#F6B98D',img:'img/fach-englisch.jpg'},
+    'Klassenrat':{abbr:'KR / SozL',c:'#7CC9A0',img:'img/fach-klassenrat.jpg'}
+  };
+  var T=[['08:00','08:45'],['09:00','09:45'],['10:10','10:55'],['11:05','11:50'],['12:30','13:15'],['13:25','14:10']];
+  var P1='1. Hofpause',P2='Essen / 2. Hofpause';
+  function Ls(i,f){return{k:'l',s:T[i][0],e:T[i][1],f:f};}
+  var PLAN={
+    1:[Ls(0,'Deutsch'),Ls(1,'Lebenskunde'),P1,Ls(2,'Sachunterricht'),Ls(3,'Deutsch'),P2,Ls(4,'Mathe'),Ls(5,'Englisch')],
+    2:[Ls(0,'Deutsch'),Ls(1,'Deutsch'),P1,Ls(2,'Musik'),Ls(3,'Englisch'),P2,Ls(4,'Sachunterricht'),Ls(5,'Mathe')],
+    3:[Ls(0,'Deutsch'),Ls(1,'Sport'),P1,Ls(2,'Mathe'),Ls(3,'Deutsch'),P2,Ls(4,'Sachunterricht'),Ls(5,'Sachunterricht')],
+    4:[Ls(0,'Sport'),Ls(1,'Musik'),P1,Ls(2,'Kunst'),Ls(3,'Kunst'),P2,Ls(4,'Mathe'),Ls(5,'Englisch')],
+    5:[Ls(0,'Deutsch'),Ls(1,'Sachunterricht'),P1,Ls(2,'Sport'),Ls(3,'Mathe'),P2,Ls(4,'Klassenrat')]
+  };
+  function mins(hhmm){var p=hhmm.split(':');return +p[0]*60+ +p[1];}
+  function timeline(day){
+    var src=PLAN[day],out=[],i;
+    for(i=0;i<src.length;i++){
+      var it=src[i];
+      if(typeof it==='string'){out.push({k:'b',name:it,s:src[i-1].e,e:src[i+1].s});}
+      else{out.push(it);}
+    }
+    return out;
+  }
+  var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#12A150" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 12.8l5.8 5.8L20.4 6"/></svg>';
+  var HERE='<span class="here"><img class="zug" src="img/zug.jpg" alt="">Du bist hier</span>';
+  var lastKey='';
+  function render(now){
+    var day=now.getDay(),weekend=false;
+    if(day===0||day===6){day=1;weekend=true;}
+    var tl=timeline(day),nowM=now.getHours()*60+now.getMinutes();
+    var cur=-1,i;
+    if(!weekend){
+      for(i=0;i<tl.length;i++){if(nowM>=mins(tl[i].s)&&nowM<mins(tl[i].e)){cur=i;break;}}
+    }
+    var before=!weekend&&cur<0&&nowM<mins(tl[0].s);
+    var after=!weekend&&cur<0&&nowM>=mins(tl[tl.length-1].e);
+    $('lineTitle').textContent=weekend?'Unser Tag am Montag':'Unser Tag';
+    var key=day+'|'+weekend+'|'+cur+'|'+before+'|'+after,html='';
+    if(key!==lastKey){
+      lastKey=key;
+      for(i=0;i<tl.length;i++){
+        var it=tl[i];
+        var st=weekend?'up':(cur===i?'now':((cur>i||after||(cur<0&&!before&&nowM>=mins(it.e)))?'past':'up'));
+        if(it.k==='b'){
+          html+='<div class="stop brk '+st+'">'+(st==='now'?HERE:'')+'<span class="dot"></span><span class="nm">'+it.name+'</span></div>';
+        }else{
+          var sj=SUBJ[it.f];
+          html+='<div class="stop '+st+'" style="--sc:'+sj.c+';--img:url('+sj.img+')">'+(st==='now'?HERE:'')+'<span class="dot">'+sj.abbr+'</span><span class="ok">'+CHECK+'</span><span class="nm">'+sj.abbr+'</span></div>';
+        }
+      }
+      $('line').innerHTML=html;
+    }
+  }
+
+  /* ---------- Timer mit lautem Ton ---------- */
+  var setSec=300,remain=300,running=false,endAt=0,iv=null;
+  var clock=$('clock'),cMin=$('cMin'),cSec=$('cSec'),bar=$('bar'),goBtn=$('tGo');
+  function showTimer(){
+    var s=Math.max(0,Math.ceil(remain));
+    cMin.value=pad(Math.floor(s/60));cSec.value=pad(s%60);
+    bar.style.width=(setSec>0?Math.max(0,remain/setSec)*100:0)+'%';
+    clock.classList.toggle('warn',running&&s<=10&&s>0);
+  }
+  function enableSet(on){cMin.readOnly=cSec.readOnly=!on;}
+  /* Weckton aus audio/wecker.wav. "Zurück" stoppt ihn. */
+  var wecker=new Audio('audio/wecker.wav');wecker.preload='auto';
+  function stopAlarm(){wecker.pause();wecker.currentTime=0;}
+  function alarm(){stopAlarm();var p=wecker.play();if(p)p.catch(function(){});}
+  function finish(){
+    clearInterval(iv);iv=null;running=false;remain=0;showTimer();
+    clock.classList.add('done');goBtn.textContent='Nochmal';enableSet(true);goBtn.dataset.state='done';
+    alarm();
+  }
+  function tick(){
+    remain=(endAt-Date.now())/1000;
+    if(remain<=0){finish();return;}
+    showTimer();
+  }
+  function resetClock(){clock.classList.remove('done','warn');goBtn.dataset.state='';}
+  goBtn.addEventListener('click',function(){
+    stopAlarm();
+    if(goBtn.dataset.state==='done'){remain=setSec;resetClock();showTimer();}
+    if(running){clearInterval(iv);iv=null;running=false;goBtn.textContent='Weiter';enableSet(false);showTimer();return;}
+    if(remain<=0)return;
+    running=true;endAt=Date.now()+remain*1000;goBtn.textContent='Pause';enableSet(false);
+    iv=setInterval(tick,200);tick();
+  });
+  $('tReset').addEventListener('click',function(){
+    stopAlarm();clearInterval(iv);iv=null;running=false;remain=setSec;resetClock();goBtn.textContent='Start';enableSet(true);showTimer();
+  });
+  /* Minuten und Sekunden direkt eintippen */
+  function readInputs(){
+    var m=parseInt(cMin.value,10)||0,s=parseInt(cSec.value,10)||0;
+    setSec=Math.min(99*60+59,m*60+s);remain=setSec;resetClock();goBtn.textContent='Start';
+    bar.style.width=(setSec>0?100:0)+'%';
+  }
+  [cMin,cSec].forEach(function(el){
+    el.addEventListener('focus',function(){if(!el.readOnly)el.select();});
+    el.addEventListener('click',function(){if(!el.readOnly)el.select();});
+    el.addEventListener('input',function(){
+      if(el.readOnly)return;
+      el.value=el.value.replace(/\D/g,'').slice(0,2);readInputs();
+    });
+    el.addEventListener('blur',function(){if(!el.readOnly&&!running)showTimer();});
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el.blur();goBtn.click();}});
+  });
+  showTimer();
+
+    /* ---------- Hausaufgaben ---------- */
+  var ALLG={abbr:'Allgemein',c:'#FFE08A',img:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FFE9A8"/><path d="M32 10l6.6 14.4 15.7 1.8-11.7 10.7 3.2 15.5L32 44.6 18.2 52.4l3.2-15.5L9.7 26.2l15.7-1.8z" fill="#F8D56B" stroke="#2B3A66" stroke-width="3" stroke-linejoin="round"/></svg>')};
+  function sjOf(f){return SUBJ[f]||ALLG;}
+  var HW_KEY='klassenboard-hausaufgaben-v1';
+  var hw=[];
+  var WD_KURZ=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  function hwLoad(){
+    try{
+      var r=localStorage.getItem(HW_KEY),a=r?JSON.parse(r):[];
+      if(Array.isArray(a)){hw=a.filter(function(h){return h&&(h.fach==='Allgemein'||SUBJ[h.fach])&&/^\d{4}-\d{2}-\d{2}$/.test(h.due)&&typeof h.text==='string';});}
+    }catch(e){hw=[];}
+  }
+  function hwSave(){try{localStorage.setItem(HW_KEY,JSON.stringify(hw));}catch(e){}}
+  function isoOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function fromIso(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  /* Ablauf: Ende der letzten Stunde des Fachs am Fälligkeitstag, sonst Ende des Tages */
+  function expiryOf(h){
+    var d=fromIso(h.due),pl=h.fach==='Allgemein'?null:PLAN[d.getDay()],last=-1,i;
+    if(pl){for(i=0;i<pl.length;i++){var it=pl[i];if(typeof it!=='string'&&it.f===h.fach){last=Math.max(last,mins(it.e));}}}
+    if(last<0)return new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59,59);
+    return new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(last/60),last%60,0);
+  }
+  function hwPurge(now){
+    var keep=hw.filter(function(h){return now<expiryOf(h);});
+    if(keep.length!==hw.length){hw=keep;hwSave();return true;}
+    return false;
+  }
+  function hwSorted(){
+    return hw.slice().sort(function(a,b){return a.due<b.due?-1:(a.due>b.due?1:(a.fach<b.fach?-1:(a.fach>b.fach?1:0)));});
+  }
+  function dueLabel(due,today,tomorrow){
+    if(due===today)return 'heute fällig';
+    if(due===tomorrow)return 'morgen fällig';
+    var d=fromIso(due);
+    return 'bis '+WD_KURZ[d.getDay()]+', '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.';
+  }
+  var hwShown='';
+  function hwRender(now){
+    var today=isoOf(now),tomorrow=isoOf(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
+    var list=hwSorted(),key=today+'|'+JSON.stringify(list);
+    if(key===hwShown)return;
+    hwShown=key;
+    var ul=$('hwList'),html='',i;
+    if(!list.length){ul.innerHTML='<li class="hw-empty">Keine Hausaufgaben.</li>';return;}
+    for(i=0;i<list.length;i++){
+      var h=list[i],sj=sjOf(h.fach),isToday=h.due===today;
+      html+='<li class="hw-item'+(isToday?' today':'')+'" data-id="'+esc(h.id)+'" role="button" tabindex="0" title="Zum Löschen anklicken" style="--sc:'+sj.c+';--img:url('+sj.img+')"><span class="hw-img" aria-hidden="true"></span><span class="hw-t"><span class="hw-task"><span class="hw-fach">'+sj.abbr+'</span> '+esc(h.text)+'</span><span class="hw-due">'+dueLabel(h.due,today,tomorrow)+'</span></span></li>';
+    }
+    ul.innerHTML=html;
+    var items=ul.children,removed=0;
+    while(ul.scrollHeight>ul.clientHeight+1&&items.length>1){ul.removeChild(items[items.length-1]);removed++;}
+    if(removed>0){
+      var more=document.createElement('li');more.className='hw-more';more.textContent='+ '+removed+' weitere';ul.appendChild(more);
+      while(ul.scrollHeight>ul.clientHeight+1&&items.length>2){ul.removeChild(items[items.length-2]);removed++;more.textContent='+ '+removed+' weitere';}
+    }
+  }
+  function nextLessonIso(fach){
+    var base=new Date(),i;
+    if(fach==='Allgemein'){
+      for(i=1;i<=7;i++){var dd=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);if(PLAN[dd.getDay()])return isoOf(dd);}
+    }
+    for(i=1;i<=21;i++){
+      var d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i),pl=PLAN[d.getDay()],j;
+      if(pl){for(j=0;j<pl.length;j++){if(typeof pl[j]!=='string'&&pl[j].f===fach)return isoOf(d);}}
+    }
+    return isoOf(new Date(base.getFullYear(),base.getMonth(),base.getDate()+1));
+  }
+  var modal=$('hwModal'),fSel=$('hwFach'),fDate=$('hwDate'),fText=$('hwText'),fMsg=$('hwMsg'),dateTouched=false;
+  (function(){var o='',k;for(k in SUBJ){if(SUBJ.hasOwnProperty(k))o+='<option value="'+k+'">'+k+'</option>';}fSel.innerHTML=o+'<option value="Allgemein">Allgemein (ohne Fach)</option>';})();
+  function msg(text,kind){fMsg.textContent=text;fMsg.className='m-msg '+kind;fMsg.hidden=!text;}
+  function hwAdminRender(){
+    var list=hwSorted(),ul=$('hwAdmin'),html='',today=isoOf(new Date()),tomorrow=isoOf(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+1)),i;
+    if(!list.length){ul.innerHTML='<li class="m-empty">Noch nichts eingetragen.</li>';return;}
+    for(i=0;i<list.length;i++){
+      var h=list[i];
+      html+='<li><span class="m-txt"><b>'+sjOf(h.fach).abbr+'</b> '+esc(h.text)+'<br><small>'+dueLabel(h.due,today,tomorrow)+'</small></span><button class="m-btn" type="button" data-del="'+esc(h.id)+'">Löschen</button></li>';
+    }
+    ul.innerHTML=html;
+  }
+  function openModal(){
+    dateTouched=false;fText.value='';msg('','');
+    fDate.value=nextLessonIso(fSel.value);
+    hwAdminRender();modal.hidden=false;fSel.focus();
+  }
+  function closeModal(){modal.hidden=true;$('hwOpen').focus();}
+  $('hwOpen').addEventListener('click',openModal);
+  $('hwClose').addEventListener('click',closeModal);
+  modal.addEventListener('click',function(e){if(e.target===modal)closeModal();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)closeModal();});
+  fSel.addEventListener('change',function(){if(!dateTouched)fDate.value=nextLessonIso(fSel.value);});
+  fDate.addEventListener('input',function(){dateTouched=true;});
+  $('hwForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var fach=fSel.value,due=fDate.value,text=fText.value.replace(/\s+/g,' ').trim();
+    if(!text){msg('Bitte die Aufgabe eintragen.','err');fText.focus();return;}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){msg('Bitte ein Datum wählen.','err');fDate.focus();return;}
+    var h={id:String(Date.now())+Math.random().toString(36).slice(2,6),fach:fach,due:due,text:text};
+    if(!(new Date()<expiryOf(h))){msg('Dieses Datum ist für das Fach schon vorbei.','err');fDate.focus();return;}
+    hw.push(h);hwSave();hwShown='';hwRender(new Date());hwAdminRender();
+    fText.value='';msg('Gespeichert.','ok');fText.focus();
+  });
+  $('hwAdmin').addEventListener('click',function(e){
+    var id=e.target&&e.target.getAttribute?e.target.getAttribute('data-del'):null;
+    if(!id)return;
+    hw=hw.filter(function(h){return h.id!==id;});hwSave();hwShown='';hwRender(new Date());hwAdminRender();
+  });
+  /* Anklicken einer Hausaufgabe auf dem Board: erst nachfragen, dann löschen */
+  var delModal=$('hwDel'),delId=null;
+  function hwById(id){var i;for(i=0;i<hw.length;i++){if(hw[i].id===id)return hw[i];}return null;}
+  function openDel(id){
+    var h=hwById(id);if(!h)return;
+    delId=id;
+    $('hwDelTxt').innerHTML='<b>'+esc(sjOf(h.fach).abbr)+'</b> '+esc(h.text);
+    delModal.hidden=false;$('hwDelNo').focus();
+  }
+  function closeDel(){delModal.hidden=true;delId=null;}
+  function itemOf(el){while(el&&el!==document){if(el.classList&&el.classList.contains('hw-item'))return el;el=el.parentNode;}return null;}
+  $('hwList').addEventListener('click',function(e){var li=itemOf(e.target);if(li)openDel(li.getAttribute('data-id'));});
+  $('hwList').addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var li=itemOf(e.target);if(li){e.preventDefault();openDel(li.getAttribute('data-id'));}
+  });
+  $('hwDelYes').addEventListener('click',function(){
+    if(delId){hw=hw.filter(function(h){return h.id!==delId;});hwSave();hwShown='';hwRender(new Date());if(!modal.hidden)hwAdminRender();}
+    closeDel();
+  });
+  $('hwDelNo').addEventListener('click',closeDel);
+  delModal.addEventListener('click',function(e){if(e.target===delModal)closeDel();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!delModal.hidden)closeDel();});
+  hwLoad();
+
+  /* ---------- Jahreszeiten ---------- */
+  /* Schultermine Berlin. Bitte jedes Schuljahr prüfen und ergänzen. [von, bis] */
+  var TERMINE={
+    schulstart:[['2026-08-24','2026-09-11'],['2027-08-16','2027-09-03']],
+    halbjahr:[['2027-01-25','2027-01-31']],
+    ferien:[['2027-06-21','2027-08-14']]
+  };
+  function ln(a){return '<svg viewBox="0 0 120 100" fill="none" stroke="#2B3A66" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+a+'</svg>';}
+  function star(x,y,c){return '<path d="M'+x+' '+(y-9)+'l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L'+(x-9)+' '+(y-2)+'l6-1z" fill="'+c+'"/>';}
+  function kranz(lit){
+    var s='<ellipse cx="60" cy="78" rx="52" ry="16" fill="#2F7D4F"/>',i,x,farben='#D43B55';
+    for(i=0;i<4;i++){
+      x=24+i*24;
+      s+='<rect x="'+(x-6)+'" y="40" width="12" height="36" rx="3" fill="'+farben+'"/><path d="M'+x+' 40v-5"/>';
+      if(i<lit)s+='<path d="M'+x+' 17c7 8 7 16 0 18-7-2-7-10 0-18z" fill="#FFC83D" stroke="#E8791A"/>';
+    }
+    return ln(s+'<path d="M14 80q12 8 24 4M50 90q10 4 22 0M84 86q12 0 22-8" stroke="#8FD1A0"/>');
+  }
+  var SAISON={
+    winter:{gruss:'Hab einen schönen Wintertag!',teil:'schnee',deco:ln('<circle cx="60" cy="74" r="23" fill="#fff"/><circle cx="60" cy="40" r="15" fill="#fff"/><path d="M46 28h28M50 28V12h20v16" fill="#2B3A66"/><path d="M47 54q13 8 26 0" stroke="#D43B55" stroke-width="7"/><path d="M61 42l14 4-14 3z" fill="#F7934C"/><circle cx="55" cy="36" r="1.5"/><circle cx="66" cy="36" r="1.5"/>')},
+    advent:{gruss:'Eine schöne Adventszeit!',teil:'stern',deco:null},
+    fruehling:{gruss:'Der Frühling ist da!',teil:'bluete',deco:ln('<path d="M60 98V50M60 78q-18 0-24-14 18-2 24 14M60 70q18 0 24-14-18-2-24 14" fill="#8FD1A0"/><circle cx="60" cy="22" r="12" fill="#F5A3B7"/><circle cx="46" cy="34" r="12" fill="#F5A3B7"/><circle cx="74" cy="34" r="12" fill="#F5A3B7"/><circle cx="52" cy="48" r="12" fill="#F5A3B7"/><circle cx="68" cy="48" r="12" fill="#F5A3B7"/><circle cx="60" cy="36" r="9" fill="#F8D56B"/>')},
+    sommer:{gruss:'Genieß den Sommertag!',teil:'',deco:ln('<circle cx="60" cy="48" r="24" fill="#F8D56B"/><path d="M60 10v8M60 78v8M22 48h8M90 48h8M33 21l6 6M81 69l6 6M87 21l-6 6M39 69l-6 6" stroke="#E8791A" stroke-width="5"/><path d="M50 44h.5M70 44h.5M50 56q10 10 20 0"/>')},
+    herbst:{gruss:'Ein bunter Herbsttag!',teil:'blatt',deco:ln('<path d="M60 8l9 18 14-8-4 22 20-2-10 16 14 8-26 8 2 14-19-9-19 9 2-14-26-8 14-8-10-16 20 2-4-22 14 8z" fill="#F7934C"/><path d="M60 40v56"/>')},
+    schulstart:{gruss:'Willkommen im neuen Schuljahr!',teil:'konfetti',deco:ln('<path d="M38 34h44L62 98z" fill="#D43B55"/><path d="M38 34q6-22 22-18 18-6 22 18z" fill="#F8D56B"/><path d="M44 52h32M51 68h18" stroke="#fff" stroke-width="5"/>'+star(24,30,'#9CC8F2')+star(98,48,'#98D9BE'))},
+    halbjahr:{gruss:'Halbjahreszeugnisse: Du hast viel geschafft!',teil:'stern',deco:ln('<path d="M34 8h46l12 12v76H34z" fill="#fff"/><path d="M80 8v12h12M44 34h36M44 46h36M44 58h24"/>'+star(66,78,'#F8D56B'))},
+    ferien:{gruss:'Zeugnisse – und dann Sommerferien!',teil:'konfetti',deco:ln('<path d="M58 40L50 94" stroke-width="5"/><path d="M18 44q10-34 46-32 34 4 40 38-14-10-28-2-12-12-28-4-14-10-30 0z" fill="#F5A3B7"/><path d="M12 96q48-14 96 0z" fill="#F8D56B"/><circle cx="92" cy="76" r="11" fill="#9CC8F2"/>')}
+  };
+  var TEIL={
+    schnee:['<circle cx="10" cy="10" r="7" fill="white"/>'],
+    stern:['<path d="M10 1l2.6 6 6.4.6-4.8 4.3 1.4 6.4-5.6-3.4-5.6 3.4 1.4-6.4L1 7.6 7.4 7z" fill="#FFD35C"/>'],
+    bluete:['<g fill="#F5A3B7"><circle cx="10" cy="5" r="4.5"/><circle cx="15" cy="11" r="4.5"/><circle cx="10" cy="15" r="4.5"/><circle cx="5" cy="11" r="4.5"/></g><circle cx="10" cy="10" r="2.5" fill="#F8D56B"/>'],
+    blatt:['<path d="M2 18C2 6 10 1 19 2c0 11-6 17-17 16z" fill="#E8791A"/>','<path d="M2 18C2 6 10 1 19 2c0 11-6 17-17 16z" fill="#C8472D"/>','<path d="M2 18C2 6 10 1 19 2c0 11-6 17-17 16z" fill="#E3A81F"/>'],
+    konfetti:['<rect x="6" y="3" width="8" height="14" fill="#D43B55"/>','<rect x="6" y="3" width="8" height="14" fill="#1F9E6B"/>','<rect x="6" y="3" width="8" height="14" fill="#2D6FD1"/>','<rect x="6" y="3" width="8" height="14" fill="#F2B600"/>']
+  };
+  function ersterAdvent(y){var d=new Date(y,11,24);d.setDate(24-d.getDay()-21);return d;}
+  function inTermin(name,iso){return (TERMINE[name]||[]).some(function(r){return iso>=r[0]&&iso<=r[1];});}
+  function saisonFuer(now){
+    var h=location.hash.slice(1);
+    if(SAISON[h])return h;
+    var iso=isoOf(now),m=now.getMonth();
+    if(inTermin('ferien',iso))return 'ferien';
+    if(inTermin('schulstart',iso))return 'schulstart';
+    if(inTermin('halbjahr',iso))return 'halbjahr';
+    if(iso>=isoOf(ersterAdvent(now.getFullYear()))&&iso<=now.getFullYear()+'-12-26')return 'advent';
+    if(m>=2&&m<=4)return 'fruehling';
+    if(m>=5&&m<=7)return 'sommer';
+    if(m>=8&&m<=10)return 'herbst';
+    return 'winter';
+  }
+  var saisonGezeigt='';
+  function renderSaison(now){
+    var name=saisonFuer(now),s=SAISON[name],lit=0;
+    if(name==='advent'){
+      var heute=new Date(now.getFullYear(),now.getMonth(),now.getDate()),a=ersterAdvent(now.getFullYear());
+      lit=Math.max(1,Math.min(4,Math.floor(Math.round((heute-a)/86400000)/7)+1));
+    }
+    var key=name+lit;
+    if(key===saisonGezeigt)return;
+    saisonGezeigt=key;
+    $('stage').setAttribute('data-season',name);
+    document.querySelector('.greet-text .sub').textContent=s.gruss;
+    $('deco').innerHTML=name==='advent'?kranz(lit):s.deco;
+    var html='',formen=TEIL[s.teil],i;
+    if(formen){
+      for(i=0;i<26;i++){
+        var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'+formen[i%formen.length]+'</svg>';
+        html+='<i style="left:'+((i*37)%100)+'%;--s:'+(0.9+(i%4)*0.35)+'cqw;--d:'+(11+(i*7)%11)+'s;--w:-'+((i*13)%20)+'s;--x:'+(((i%5)-2)*2.4)+'cqw;--r:'+((i%2?1:-1)*(120+i*9))+'deg;--img:url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/\(/g,'%28').replace(/\)/g,'%29')+')"></i>';
+      }
+    }
+    $('fall').innerHTML=html;
+  }
+  window.addEventListener('hashchange',function(){renderSaison(new Date());});
+
+  function loop(){
+    var n=new Date();
+    renderSaison(n);
+    renderHead(n);render(n);
+    if(hwPurge(n)&&!modal.hidden)hwAdminRender();
+    hwRender(n);
+  }
+  loop();setInterval(loop,1000);
+})();
+</script>

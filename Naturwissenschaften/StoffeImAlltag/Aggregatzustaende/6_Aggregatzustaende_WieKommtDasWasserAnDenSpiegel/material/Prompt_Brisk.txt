@@ -1,0 +1,36 @@
+PROMPT FÜR BRISK AI
+
+Erstelle ein Arbeitsblatt mit separatem Lösungsblatt auf Deutsch.
+
+Rahmen
+- Naturwissenschaften, Klasse 6, Berlin (Grundschule)
+- Thema: Aggregatzustände von Wasser
+- Leitfrage: Wie kommt das Wasser an den Spiegel?
+- Bearbeitungszeit: etwa 20 Minuten plus 5 Minuten Abschlussaufgabe, ohne Experiment
+- Vorwissen: fest, flüssig, gasförmig sind bekannt. Die Übergänge sind neu.
+
+Kasten "Gut zu wissen" (kurze Sätze)
+- schmelzen (fest zu flüssig), erstarren (flüssig zu fest)
+- verdunsten (flüssig zu gasförmig, unterhalb der Siedetemperatur, ohne Blasen)
+- verdampfen (flüssig zu gasförmig beim Sieden, mit Blasen)
+- kondensieren (gasförmig zu flüssig)
+
+Aufgaben
+1 (Stufe 1): Beispiele den drei Aggregatzuständen zuordnen, auch Nebeltröpfchen (flüssig).
+2 (Stufe 1): Schema mit vier Pfeilen beschriften, mit Wortspeicher.
+3 (Stufe 2): Fünf Alltagssituationen, jeweils das passende Verb ergänzen.
+4 (Stufe 2): Fünf Satzkarten zum beschlagenen Badezimmerspiegel ordnen, dann in zwei bis drei Sätzen mit "weil" erklären.
+5 (Stufe 2, Einzelarbeit): Die Aussage "Die weiße Wolke über dem Kochtopf ist Wasserdampf" berichtigen.
+6 (Stufe 3, Zusatz): Einen Versuch nur planen: Beschlägt ein warmer Spiegel weniger als ein kalter?
+
+Sprache und Gestaltung
+- DaZ-sensibel: kurze Sätze, ein Arbeitsauftrag pro Aufgabe, Wortspeicher, Satzanfänge
+- höchstens 2 Seiten A4, Platz zum Schreiben, schwarz-weiß gut lesbar
+
+Fachliche Pflicht
+- Wasserdampf ist unsichtbar. Sichtbarer "Dampf", Nebel und beschlagene Flächen bestehen aus flüssigen Tröpfchen.
+- Verdunsten und Verdampfen nicht verwechseln.
+- Keine Inhalte, Bilder oder Aufgaben aus Schulbüchern oder Verlagsmaterial übernehmen.
+- Keine Namen oder andere Daten echter Kinder.
+
+Lösungsblatt: vollständige Lösungen und Erwartungshorizont, sinngleiche Antworten zulassen.
