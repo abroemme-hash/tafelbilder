@@ -10,3 +10,15 @@ Querformat 3:2, keine Menschen, keine Schrift, keine Marken oder Logos, alle Geg
 4. Milch fließt aus einem Milchkarton in die Rührschüssel, daneben rührt ein Handrührgerät.
 5. Eine Schöpfkelle gießt Teig auf die untere Platte eines offenen Waffeleisens.
 6. Ein Pfannenwender hebt eine goldbraune Waffel aus einem offenen Waffeleisen.
+
+Korrekturprompt für das KI-Bild mit allen sechs Schritten (Bild mit anhängen):
+Bearbeite das angehängte Bild. Behalte Zeichenstil, Farben, Schüssel, Handrührgerät und den weißen Hintergrund bei.
+Format: quadratisch, 6 gleich große Felder in 2 Reihen mit je 3 Feldern, dünne Trennlinien. Jedes Motiv steht
+vollständig in seinem Feld, mit etwas Rand. Reihenfolge von links nach rechts: oben Feld 1 bis 3, unten Feld 4 bis 6.
+Feld 1: Butter, Zucker und Eier neben einer Rührschüssel, ein Pfeil zeigt in die Schüssel.
+Feld 2: Das Handrührgerät verrührt Butter, Zucker und Eier in der Schüssel.
+Feld 3: Mehl wird aus einer Tüte in die Schüssel geschüttet, das Handrührgerät rührt. Kein Löffel.
+Feld 4: Milch wird in die Schüssel gegossen, das Handrührgerät rührt.
+Feld 5: Ein Schöpflöffel gießt flüssigen Teig in ein offenes Waffeleisen. Kein Handrührgerät.
+Feld 6: Ein Pfannenwender hebt eine goldbraune Waffel aus dem offenen Waffeleisen. Kein Handrührgerät, keine Schüssel.
+Jede Handlung kommt genau einmal vor. Keine Personen, keine Schrift, keine Zahlen, keine Logos.
