@@ -1,0 +1,12 @@
+Bildprompts: eigene Bilder zu den sechs Schritten (für AIS.chat, GPT, Canva oder Gemini)
+
+Gemeinsamer Stil (jedem Prompt voranstellen):
+Flache, freundliche Illustration für Grundschulkinder, klare dunkle Konturen, wenige Farben, weißer Hintergrund,
+Querformat 3:2, keine Menschen, keine Schrift, keine Marken oder Logos, alle Gegenstände gut erkennbar.
+
+1. Ein Stück Butter, eine Schale Zucker und drei Eier über einer blauen Rührschüssel, ein Pfeil zeigt in die Schüssel.
+2. Ein Handrührgerät mit zwei Rührbesen verrührt Butter, Zucker und Eier in einer Schüssel.
+3. Mehl rieselt aus einer Tüte in die Rührschüssel, daneben rührt ein Handrührgerät.
+4. Milch fließt aus einem Milchkarton in die Rührschüssel, daneben rührt ein Handrührgerät.
+5. Eine Schöpfkelle gießt Teig auf die untere Platte eines offenen Waffeleisens.
+6. Ein Pfannenwender hebt eine goldbraune Waffel aus einem offenen Waffeleisen.
