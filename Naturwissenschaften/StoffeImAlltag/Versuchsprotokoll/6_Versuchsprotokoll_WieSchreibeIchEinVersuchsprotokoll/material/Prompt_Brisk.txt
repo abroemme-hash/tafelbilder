@@ -1,6 +1,7 @@
 PROMPT FÜR BRISK AI
 
 Erstelle ein Arbeitsblatt (Hausaufgabe) mit separatem Lösungsblatt auf Deutsch.
+Im Lösungsblatt stehen alle Lösungen in roter Schrift.
 
 Rahmen
 - Naturwissenschaften, Klasse 6, Berlin (Grundschule)

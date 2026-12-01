@@ -1,0 +1,41 @@
+PROMPT FÜR BRISK AI
+
+Erstelle ein Arbeitsblatt (Vertiefung) mit separatem Lösungsblatt auf Deutsch.
+Im Lösungsblatt stehen alle Lösungen in roter Schrift.
+
+Rahmen
+- Naturwissenschaften, Klasse 6, Berlin (Grundschule)
+- Titel: Wie schreibe ich ein naturwissenschaftliches Protokoll?
+- Ohne Versuch: Die Kinder experimentieren nicht, sie arbeiten nur mit Sätzen.
+- Vorwissen: Die Kinder haben im Unterricht ein Protokoll zum Löslichkeitsversuch mit Zucker geschrieben.
+
+Schwerpunkte
+Sprachbildung, Reihenfolge in der Durchführung, Beobachtung oder Ergebnis, Beobachtung oder Annahme
+
+Aufgaben
+1 (*) man-Form ergänzen: füllen (Beispiel), wiegen, geben, rühren, warten, sehen.
+2 (**) Drei Sätze aus der Ich-Form im Perfekt in die man-Form im Präsens umschreiben (Zuerst, Dann, Danach).
+3 (*) Fünf Sätze zum Versuch "Löst sich Sand in Wasser?" ordnen (1 bis 5); die Reihenfolge-Wörter aufschreiben.
+4 (**) Fünf Sätze ankreuzen: Beobachtung oder Ergebnis? (Sand, Salz)
+5 (**) Fünf Sätze ankreuzen: Beobachtung oder Annahme? Danach zu "Der Zucker ist weg." aufschreiben, was man wirklich sieht.
+6 (***) Fehlersatz "Ich habe gesehen, dass der Sand wahrscheinlich zu schwer ist.": zwei Fehler nennen und berichtigen.
+Am Ende Selbsteinschätzung: Das übe ich noch / Das klappt fast / Das kann ich.
+
+Kasten "Gut zu wissen"
+- Im Protokoll schreibt man in der Gegenwart und mit man.
+- Nach Zuerst, Dann, Danach, Am Ende kommt das Verb.
+- Beobachtung: Das sieht, hört, fühlt oder misst man.
+- Annahme (Vermutung): Das denkt man. Man hat es noch nicht geprüft.
+- Ergebnis: Das ist die Antwort auf die Frage. Es folgt aus den Beobachtungen.
+
+Sprache und Gestaltung
+- DaZ-sensibel: kurze Sätze, ein Arbeitsauftrag pro Teilaufgabe, Satzanfänge
+- Operatoren fett: ergänze, schreibe, bringe in die Reihenfolge, kreuze an, nenne, berichtige
+- 2 Seiten A4, Arbeitsblatt schwarz-weiß (nur Lösungen rot), kein Farbbalken oben
+- Kopfzeile über der Überschrift: Name, Klasse, Datum
+- Aufgabennummern in schwarzen Kreisen, Sterne für die Schwierigkeit rechts
+- keine Namen von Kindern, keine fremden Bilder
+
+Fachliche Pflicht
+- "Der Zucker ist ganz verschwunden" ist eine falsche Annahme: Der Zucker ist gelöst und noch im Wasser.
+- Sand löst sich nicht in Wasser. Salz löst sich in Wasser.
