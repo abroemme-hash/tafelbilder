@@ -470,6 +470,11 @@ b.mk{background:var(--mark);padding:0 8px;border-radius:8px;color:#17202b}
 .karoblatt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;
  background-image:linear-gradient(to right,#cfcfcf 1px,transparent 1px),linear-gradient(to bottom,#cfcfcf 1px,transparent 1px);background-size:5mm 5mm}
 .nr{font-style:normal;background:var(--accent);color:#fff;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-size:28px;flex:none}
+/* Fenster: ein großer Kasten wie an der Tafel */
+#stage #lfelder .gross{flex:1 1 0;min-height:0;width:100%;overflow:hidden;position:static;padding:30px 40px!important;box-sizing:border-box}
+#lfelder .gross.line{gap:.8em}
+#lfelder .schreibfeld{outline:none;border-radius:6px;cursor:text;min-width:.5em}
+#lfelder .schreibfeld:focus{box-shadow:0 3px 0 var(--accent)}
 </style>
 </head>
 <body>
@@ -1423,7 +1428,7 @@ stage.insertAdjacentHTML('beforeend',
 function setzeLupen(seite){
   if(+seite.dataset.n===0)return;
   seite.querySelectorAll('.card:not(button):not(.eigen-bild)').forEach(karte=>{
-    if(karte.classList.contains('lupig')||!karte.textContent.trim()||karte.closest('.rate'))return;
+    if(karte.classList.contains('lupig')||!karte.textContent.trim()||karte.closest('.rate')||karte.matches('.karoblatt')||karte.querySelector('button,input,textarea,select,[contenteditable],img:not([data-i]),svg'))return;
     karte.classList.add('lupig');
     if(getComputedStyle(karte).position==='static')karte.style.position='relative';
     const k=document.createElement('button');
@@ -1434,47 +1439,74 @@ function setzeLupen(seite){
   });
 }
 
-let lupeFelder=[], lupeAnteil=1;
-/* größte Schrift suchen, bei der nichts gescrollt werden muss */
-function lupeSchrift(){
-  $$('#lfelder textarea').forEach(a=>{
-    let unten=10, oben=96;
-    while(unten<oben){const m=Math.ceil((unten+oben)/2);a.style.fontSize=m+'px';
-      if(a.scrollHeight<=a.clientHeight+1)unten=m;else oben=m-1}
-    a.style.fontSize=Math.max(10,Math.floor(unten*lupeAnteil))+'px';
-    a.scrollTop=0;
-  });
+let lupeFelder=[], lupeAnteil=1, lupeKarte=null;
+/* Das Fenster zeigt das Feld so wie an der Tafel, nur groß: ein Kasten, mit Symbolen und Hervorhebungen */
+function aussehen(von,nach,kartenSchrift){
+  const c=getComputedStyle(von), f=parseFloat(c.fontSize)||16, em=v=>(parseFloat(v)||0)/f+'em';
+  for(const p of ['display','flexDirection','flexWrap','alignItems','justifyContent','color','backgroundColor','fontWeight','fontStyle','textAlign','textDecorationLine','visibility','whiteSpace'])nach.style[p]=c[p];
+  for(const s of ['Top','Right','Bottom','Left'])nach.style['border'+s]=c['border'+s+'Width']+' '+c['border'+s+'Style']+' '+c['border'+s+'Color'];
+  nach.style.borderRadius=c.borderRadius;
+  if(von!==lupeKarte){
+    nach.style.fontSize=(f/(parseFloat(getComputedStyle(von.parentElement).fontSize)||f))+'em';
+    for(const s of ['Top','Right','Bottom','Left']){nach.style['padding'+s]=em(c['padding'+s]);nach.style['margin'+s]=em(c['margin'+s])}
+  }
+  if(c.lineHeight!=='normal')nach.style.lineHeight=parseFloat(c.lineHeight)/f;
+  if(c.columnGap!=='normal')nach.style.gap=em(c.columnGap);
+  if(von.tagName==='IMG'){nach.style.width=em(c.width);nach.style.height=em(c.height);nach.style.objectFit='contain';nach.style.flex='none'}
 }
-addEventListener('resize',()=>{if($('#lupe')&&!$('#lupe').hidden)lupeSchrift()});
+function textKnoten(wurzel){
+  const gang=document.createTreeWalker(wurzel,NodeFilter.SHOW_TEXT), liste=[];let n;
+  while((n=gang.nextNode()))if(!n.parentElement.closest('.lupenknopf'))liste.push(n);
+  return liste;
+}
+const lies_feld=el=>{const k=el.cloneNode(true);k.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));return k.textContent};
 function oeffneLupe(karte){
-  const eigen=[...karte.querySelectorAll('[data-e],[data-h]')], s=PAGES[cur].eigen;
-  if(s&&eigen.length){
-    lupeFelder=eigen.map(span=>{const h=span.hasAttribute('data-h'), i=+span.dataset.e;
-      return {wert:(h?s.hilfe.text:s.teile[i])||'',setze:v=>{if(h)s.hilfe.text=v;else s.teile[i]=v;span.textContent=v||'…'}}});
-  }else{
-    lupeFelder=TEXTE.filter(u=>karte.contains(u.node)).map(u=>({wert:u.node.textContent,
-      setze:v=>{u.node.textContent=v;AEND.text[u.key]={alt:u.alt,neu:v}}}));
-  }
-  if(!lupeFelder.length)return;
   pick('point');
-  $('#ltitel').textContent=PAGES[cur].title;
-  const box=$('#lfelder'); box.replaceChildren();
-  for(const f of lupeFelder){
-    const a=document.createElement('textarea');
-    a.value=f.wert; a.oninput=lupeSchrift; a.placeholder='Hier schreiben …'; a.setAttribute('aria-label','Text des Feldes');
-    box.appendChild(a);
+  karte.style.fontSize=''; lupeKarte=karte;
+  const gross=karte.cloneNode(true);
+  const alle=[karte,...karte.querySelectorAll('*')], neu=[gross,...gross.querySelectorAll('*')];
+  alle.forEach((von,i)=>{if(von.closest('.lupenknopf')||von.closest('svg')&&von.tagName!=='svg')return;aussehen(von,neu[i])});
+  const felder=[], s=PAGES[cur].eigen, eigen=[...gross.querySelectorAll('[data-e],[data-h]')];
+  if(s&&eigen.length){
+    const echte=[...karte.querySelectorAll('[data-e],[data-h]')];
+    eigen.forEach((el,i)=>{const h=el.hasAttribute('data-h'), n=+el.dataset.e, wert=(h?s.hilfe.text:s.teile[n])||'';
+      el.textContent=wert;el.style.whiteSpace='pre-wrap';
+      felder.push({el,setze:v=>{if(h)s.hilfe.text=v;else s.teile[n]=v;echte[i].textContent=v||'…'}})});
+  }else{
+    const quelle=textKnoten(karte), ziel=textKnoten(gross);
+    quelle.forEach((k,i)=>{const u=TEXTE.find(x=>x.node===k);if(!u)return;
+      const el=document.createElement('span');el.textContent=k.textContent;ziel[i].replaceWith(el);
+      felder.push({el,setze:v=>{k.textContent=v;if(v.includes('\n'))k.parentElement.style.whiteSpace='pre-wrap';AEND.text[u.key]={alt:u.alt,neu:v}}})});
   }
-  $('#lupe').dataset.art=karte.classList.contains('merk')?'merk':karte.matches('.hilfebox,.hint')?'hilfe':'';
-  const kk=karte.querySelector('.kastenkopf'); if(kk)$('#ltitel').textContent=kk.textContent;
+  gross.querySelectorAll('.lupenknopf').forEach(e=>e.remove());
+  gross.classList.remove('lupig','voll'); gross.classList.add('gross'); gross.removeAttribute('id');
+  for(const f of felder){
+    f.el.setAttribute('contenteditable','plaintext-only');f.el.setAttribute('role','textbox');f.el.classList.add('schreibfeld');
+    f.wert=lies_feld(f.el);f.el.oninput=lupeSchrift;
+  }
+  lupeFelder=felder;
+  const kopf=karte.querySelector('.kastenkopf');
+  $('#ltitel').textContent=kopf?kopf.textContent:PAGES[cur].title;
+  $('#lfelder').replaceChildren(gross);
   lupeAnteil=1; $('#lupe').hidden=false; lupeSchrift();
 }
+/* größte Schrift suchen, bei der nichts gescrollt werden muss */
+function lupeSchrift(){
+  const g=$('#lfelder .gross'); if(!g)return;
+  g.style.overflow='hidden';
+  let unten=10, oben=96;
+  while(unten<oben){const m=Math.ceil((unten+oben)/2);g.style.fontSize=m+'px';
+    if(g.scrollHeight<=g.clientHeight+1&&g.scrollWidth<=g.clientWidth+1)unten=m;else oben=m-1}
+  g.style.fontSize=Math.max(10,Math.floor(unten*lupeAnteil))+'px';
+  g.style.overflow=g.scrollHeight>g.clientHeight+1?'auto':'hidden';
+}
+addEventListener('resize',()=>{if($('#lupe')&&!$('#lupe').hidden)lupeSchrift()});
 /* Schließen übernimmt die Eingaben in die normale Ansicht */
 function schliesseLupe(){
   if($('#lupe').hidden)return;
-  const werte=$$('#lfelder textarea').map(a=>a.value);
   let geaendert=false;
-  lupeFelder.forEach((f,i)=>{if(werte[i]!==f.wert){f.setze(werte[i]);geaendert=true}});
-  $('#lupe').hidden=true; lupeFelder=[];
+  for(const f of lupeFelder){const v=lies_feld(f.el);if(v!==f.wert){f.setze(v);geaendert=true}}
+  $('#lupe').hidden=true; lupeFelder=[]; $('#lfelder').replaceChildren();
   if(geaendert)merke();
   passeFelder();
 }
