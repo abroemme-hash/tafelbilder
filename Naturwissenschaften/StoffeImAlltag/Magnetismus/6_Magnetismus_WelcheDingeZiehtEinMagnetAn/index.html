@@ -512,7 +512,7 @@ Object.assign(ICONS,{"p_frage": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A/
 /* ---------- Content of one lesson: edit only this block for a new board ---------- */
 const STUNDE = {
   material: ['schulplaner','hefter_gruen','federtasche','schulbuch','lineal'],   /* preselected, see MATERIAL */
-  eigen: 'Forschertabelle, Bleistift',
+  eigen: 'Arbeitsblatt, Bleistift',
   startMinuten: 2,
   frage: 'Welche Dinge zieht ein Magnet an und wie hilft er beim Sortieren?',
   schritte: [['p_vermutung','Vermutung'],['p_versuch','Versuch'],['p_vergleich','Vergleich'],['p_buch','Buch'],['p_sortier','Sortier&shy;station'],['p_merk','Merksatz']]
@@ -662,8 +662,7 @@ const LEHRER = {
  "materialliste": [
   "Tafelbild am Smartboard",
   "Schulbuch S. 64 und S. 66, je Kind",
-  "Forschertabelle (Standard oder Lernen) kopiert, je Kind 1",
-  "Skizzenblatt Sortierstation kopiert, je Tandem 1",
+  "Arbeitsblatt (Standard oder Lernen, farbig oder s/w) kopiert, je Kind 1 (2 Seiten, doppelseitig)",
   "Pro Tandem: 1 Stabmagnet aus der Schulsammlung (keine starken Neodym-Magnete)",
   "Pro Tandem: Münzsatz 1, 2, 5, 10, 20, 50 Cent, 1 und 2 Euro (vorher mit eurem Magneten testen)",
   "Pro Tandem: Beutel mit 8 Gegenständen (Büroklammer, Eisenschraube, Unterlegscheibe, Alufolienkugel, Kupferdraht, Glasmurmel, Radiergummi, Plastikdeckel), keine scharfen Kanten",
@@ -673,20 +672,28 @@ const LEHRER = {
  ],
  "dateien": [
   {
-   "titel": "Forschertabelle Magnet (Standard)",
-   "datei": "material/Forschertabelle_Magnet.pdf"
+   "titel": "Arbeitsblatt Magnet (Standard, farbig)",
+   "datei": "material/AB_Magnet.pdf"
   },
   {
-   "titel": "Forschertabelle Magnet (Lernen)",
-   "datei": "material/Forschertabelle_Magnet_Lernen.pdf"
+   "titel": "Arbeitsblatt Magnet (Standard, s/w)",
+   "datei": "material/AB_Magnet_sw.pdf"
   },
   {
-   "titel": "Skizzenblatt Sortierstation",
-   "datei": "material/Skizzenblatt_Sortierstation.pdf"
+   "titel": "Arbeitsblatt Magnet (Standard) mit Lösung (rot)",
+   "datei": "material/AB_Magnet_Loesung.pdf"
   },
   {
-   "titel": "Erwartung und Lösung Magnet (Lehrkraft, rot)",
-   "datei": "material/Loesung_Magnet.pdf"
+   "titel": "Arbeitsblatt Magnet Lernen (farbig)",
+   "datei": "material/AB_Magnet_Lernen.pdf"
+  },
+  {
+   "titel": "Arbeitsblatt Magnet Lernen (s/w)",
+   "datei": "material/AB_Magnet_Lernen_sw.pdf"
+  },
+  {
+   "titel": "Arbeitsblatt Magnet Lernen mit Lösung (rot)",
+   "datei": "material/AB_Magnet_Lernen_Loesung.pdf"
   },
   {
    "titel": "Gefährdungsbeurteilung Magnete (Lehrkraft, Entwurf)",
@@ -735,10 +742,10 @@ const LEHRER = {
   }
  ],
  "differenzierung": {
-  "basis": "Forschertabelle Lernen mit fünf Gegenständen und Ankreuzfeldern, Satzanfänge, Bildkarten, feste Rollen. Ziel: Beobachtungen beschreiben („Der Magnet zieht … an“) und sortieren.",
-  "regel": "Standard-Forschertabelle (Vermutung und Ergebnis), Vergleich mit „Ich dachte …, aber …“, Sortierstation mit Fachwörtern. Ziel: vergleichen und begründen.",
+  "basis": "Arbeitsblatt Lernen mit fünf Gegenständen und Ankreuzfeldern, Satzanfänge, Bildkarten, feste Rollen. Ziel: Beobachtungen beschreiben („Der Magnet zieht … an“) und sortieren.",
+  "regel": "Standard-Arbeitsblatt (Vermutung und Ergebnis), Vergleich mit „Ich dachte …, aber …“, Sortierstation mit Fachwörtern. Ziel: vergleichen und begründen.",
   "erweitert": "Eigene Prüffrage entwickeln und prüfen, z. B. „Zieht der Magnet durch Papier oder Plastikfolie hindurch?“, oder Buch-Aufgabe 1 von S. 66 (Versuchsprotokoll). Ziel: selbst eine Untersuchung planen und vorstellen.",
-  "foerderbedarf_lernen": "Zieldifferent: Forschertabelle Lernen (fünf Gegenstände, ankreuzen), nur Ja oder Nein sortieren, Bildkarten, ein Auftrag zur Zeit, feste Rollen, Erwachsener bei der Station; Bewertung nach Handeln und Erkennen, nicht nach Textmenge."
+  "foerderbedarf_lernen": "Zieldifferent: Arbeitsblatt Lernen (fünf Gegenstände, ankreuzen), nur Ja oder Nein sortieren, Bildkarten, ein Auftrag zur Zeit, feste Rollen, Erwachsener bei der Station; Bewertung nach Handeln und Erkennen, nicht nach Textmenge."
  },
  "hinweise": [
   "Zeiten: Teil 1 = Seiten 1–7 (35 Min.), Pause, Teil 2 = Seiten 8–14 (50 Min.). Kürzen: Galeriegang auf 3 Min., Buch-Abgleich nur mit dem gelben Kasten. Puffer: Sortierstation ist die flexible Phase (bis 18 Min.).",
@@ -830,7 +837,7 @@ const PAGES = [
  { step:1, title:'1. Die Vermutung', icon:'p_vermutung', social:'allein', minutes:6, html: schreib({id:'vermutung', rows:3,
    auftrag:`Was zieht ein Magnet an? ${op('Vermute')} und ${op('begründe')}.`, ph:'Wenn ein Gegenstand …, dann …',
    muster:'Wenn ein Gegenstand aus ____ ist, dann zieht der Magnet ihn an / nicht an.<br><small>Keine Vermutung gehabt? „Ich hatte vorher keine Vermutung.“</small>',
-   rechts: hilfe('Vermutung',['Ich denke, dass …','Ich vermute, dass …','Wenn …, dann …','…, weil …'],'Fülle die Spalte <b>Ich vermute</b> in der Forschertabelle aus.')}) },
+   rechts: hilfe('Vermutung',['Ich denke, dass …','Ich vermute, dass …','Wenn …, dann …','…, weil …'],'Schreibe deine Vermutung auf das Arbeitsblatt (Aufgabe 1).')}) },
 
  { step:2, title:'Sicher experimentieren', icon:'merken', social:'plenum', minutes:3, html:`
    <div class="row"><div class="col" style="width:620px;gap:12px">
@@ -842,7 +849,7 @@ const PAGES = [
    ${[['Wohin gehört der Magnet nicht?','Nicht auf Handy, Bank- und Chipkarten.'],['Was machst du mit den Münzen?','Nur prüfen. Nicht in den Mund nehmen.'],['Du hast zwei Magnete. Wo sind deine Finger?','Nicht dazwischen. Sie könnten klemmen.'],['Ein Magnet fällt herunter. Was tust du?','Ruhig aufheben. Nicht werfen.']].map(([q,a])=>flip(q,a,'height:120px')).join('')}</div></div>` },
 
  { step:2, title:'Material und Rollen', icon:'ankommen', social:'zwei', minutes:2, html:`
-   <div class="row"><div class="col" style="flex:1;gap:12px">${['1 Stabmagnet','Münzen (1 Cent bis 2 Euro)','Forschertabelle und Bleistift','Buch aufgeschlagen auf Seite 66'].map((t,i)=>tick('m'+i,t)).join('')}</div>
+   <div class="row"><div class="col" style="flex:1;gap:12px">${['1 Stabmagnet','Münzen (1 Cent bis 2 Euro)','Arbeitsblatt und Bleistift','Buch aufgeschlagen auf Seite 66'].map((t,i)=>tick('m'+i,t)).join('')}</div>
    <div class="col" style="width:560px;gap:18px"><div class="card line" style="min-height:130px">${img('sprechen')}<span>${op('Legt')} die Rollen fest.</span></div>
    <div class="card hilfe"><p><b>A</b> prüft mit dem Magneten.</p><p><b>B</b> schreibt in die Tabelle.</p><p>Nach der Hälfte der Zeit <b>wechselt</b> ihr.</p></div></div></div>` },
 
@@ -851,7 +858,7 @@ const PAGES = [
      <div class="card line" style="min-height:112px">${img('lesen')}<span>${op('Lest')} im Buch S. 66: <b>Forschen A</b>, Schritt 1 bis 3.</span></div>
      <div class="card hilfe"><p><b>A</b> hält den Magneten an die Münze.</p><p><b>B</b> trägt das Ergebnis ein.</p><p>Nach der Hälfte der Zeit <b>wechselt</b> ihr.</p></div>
      <div class="card hint" style="font-size:28px;line-height:1.4">Magnet vorsichtig halten. Münzen nicht in den Mund.</div></div>
-   <div class="col" style="flex:1;gap:14px"><div class="card line" style="min-height:96px">${img('schreiben')}<span>${op('Schreibe')} in die Forschertabelle: Was passiert bei jeder Münze?</span></div>
+   <div class="col" style="flex:1;gap:14px"><div class="card line" style="min-height:96px">${img('schreiben')}<span>${op('Schreibe')} auf das Arbeitsblatt: Was passiert bei jeder Münze?</span></div>
      <div class="card hilfe"><p>${chip('Wörter')}</p><p>wird angezogen · wird nicht angezogen</p><p>stark · schwach · gar nicht</p></div>
      <div class="card hint" style="font-size:28px;line-height:1.4">Fertig? ⭐ Prüft jede Münze am Rand und in der Mitte.</div></div></div>` },
 
