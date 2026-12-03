@@ -464,6 +464,60 @@ addEventListener('resize',()=>zeichneSus());
 show(cur);
 })();
 });</script>
+<script>addEventListener("DOMContentLoaded",()=>{
+/* Tafelbild drucken: A4 quer, 4 Tafelbildseiten je Blatt in Leserichtung */
+(()=>{
+const zu=document.getElementById('lclose'); if(!zu||document.getElementById('ldruck'))return;
+const knopf=document.createElement('button'); knopf.type='button'; knopf.id='ldruck'; knopf.textContent='Tafelbild drucken';
+const gruppe=document.createElement('div'); gruppe.style.cssText='display:flex;gap:20px;align-items:center';
+zu.before(gruppe); gruppe.append(knopf,zu);
+const stil=document.createElement('style');
+stil.textContent='#ldruck{font-family:inherit;font-size:28px;min-height:64px;padding:0 28px;border-radius:16px;border:3px solid #fff;background:#fff;color:#1f2328;cursor:pointer}#ldruck:disabled{opacity:.6}#druck{display:none}';
+document.head.appendChild(stil);
+const DRUCKSTIL=`@page{size:A4 landscape;margin:0}
+@media print{
+html,body{margin:0!important;padding:0!important;width:297mm!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;display:block!important}
+body>*:not(#druck){display:none!important}
+#druck{display:block!important}
+#druck *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;animation:none!important;transition:none!important}
+#druck .druckblatt{width:297mm;height:209mm;box-sizing:border-box;padding:0 8mm;display:grid;grid-template-columns:138.5mm 138.5mm;grid-auto-rows:77.9mm;gap:6mm 4mm;align-content:center;justify-content:center;overflow:hidden;break-after:page;page-break-after:always}
+#druck .druckblatt:last-child{break-after:auto;page-break-after:auto}
+#druck .druckfeld{position:relative;width:138.5mm;height:77.9mm;overflow:hidden;outline:.3mm solid #777}
+#druck .druckfeld>#stage{position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;margin:0!important;width:1600px!important;height:900px!important;transform:scale(.32716)!important;transform-origin:0 0!important;box-shadow:none!important}
+#druck #prev,#druck #next,#druck #full,#druck #teach{visibility:hidden!important}
+}`;
+const warte=ms=>new Promise(r=>setTimeout(r,ms));
+function abbild(){
+  const k=stage.cloneNode(true);
+  const vorher=stage.querySelectorAll('input,textarea,select'), nachher=k.querySelectorAll('input,textarea,select');
+  vorher.forEach((e,i)=>{const n=nachher[i];if(e.tagName==='TEXTAREA')n.textContent=e.value;else if(e.tagName==='SELECT')[...n.options].forEach((o,j)=>o.toggleAttribute('selected',e.options[j].selected));else{n.setAttribute('value',e.value);n.toggleAttribute('checked',e.checked)}});
+  k.querySelectorAll('.page[hidden],script,#tools,#toolbtn,#farben,#zfarben,#lehrer,#lupe,#zfenster,#eneu,#edatei,#picker,.zlupe,.lupenknopf').forEach(e=>e.remove());
+  k.querySelectorAll('img[loading]').forEach(e=>e.removeAttribute('loading'));
+  return k;
+}
+let laeuft=false;
+function aufraeumen(){document.getElementById('druck')?.remove();document.getElementById('druckstil')?.remove()}
+knopf.onclick=async()=>{
+  if(laeuft)return; laeuft=true; knopf.disabled=true; knopf.textContent='Wird vorbereitet …';
+  const zurueck=cur;
+  try{
+    aufraeumen();
+    const druck=document.createElement('div'); druck.id='druck'; let blatt;
+    for(let i=0;i<PAGES.length;i++){
+      show(i); await warte(80);
+      if(i%4===0){blatt=document.createElement('div');blatt.className='druckblatt';druck.appendChild(blatt)}
+      const feld=document.createElement('div');feld.className='druckfeld';feld.appendChild(abbild());blatt.appendChild(feld);
+    }
+    show(zurueck);
+    const s=document.createElement('style');s.id='druckstil';s.textContent=DRUCKSTIL;document.head.appendChild(s);
+    document.body.appendChild(druck);
+    await Promise.race([Promise.all([...druck.querySelectorAll('img')].map(b=>b.decode().catch(()=>{}))),warte(4000)]);
+    window.print();
+  }finally{laeuft=false;knopf.disabled=false;knopf.textContent='Tafelbild drucken'}
+};
+addEventListener('afterprint',aufraeumen);
+})();
+});</script>
 </head>
 <body>
 <div id="wrap">
