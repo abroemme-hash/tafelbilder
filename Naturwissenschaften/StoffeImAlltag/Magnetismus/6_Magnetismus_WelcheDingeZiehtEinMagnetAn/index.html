@@ -475,6 +475,23 @@ b.mk{background:var(--mark);padding:0 8px;border-radius:8px;color:#17202b}
 #lfelder .gross.line{gap:.8em}
 #lfelder .schreibfeld{outline:none;border-radius:6px;cursor:text;min-width:.5em}
 #lfelder .schreibfeld:focus{box-shadow:0 3px 0 var(--accent)}
+/* Weg an den Teilen statt Ablaufleiste */
+.routine{display:none!important}
+.schreib .links{position:relative;padding-left:100px}
+.schreib .auftrag{min-height:146px}
+.wegm{position:absolute;left:0;width:82px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 0;border-radius:14px;background:#fff;border:3px solid var(--accent)}
+.wegm b{position:absolute;left:-9px;top:-9px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:19px;font-weight:400}
+.wegm img,.wegm svg{width:34px;height:34px;object-fit:contain}
+.wegm svg{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round}
+.wegm small{font-size:15px;line-height:1.1}
+.wegm[data-nr="3"]{padding:12px 0}
+.wegp{position:absolute;left:0;width:82px;text-align:center;font-style:normal;font-size:18px;line-height:24px;color:var(--accent)}
+.schreib .tasten{align-items:center;gap:9px}
+.wegdu{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:22px;white-space:nowrap}
+.wegdu i{font-style:normal;color:var(--accent);font-size:28px}
+.wegdu b{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:21px;font-weight:400}
+.wegdu img{width:44px;height:44px;object-fit:contain}
+.schreib .tasten .action{font-size:23px;padding:0 22px}
 </style>
 </head>
 <body>
@@ -983,7 +1000,7 @@ function show(n){
   $('#prev').disabled=cur===0; $('#next').disabled=cur===PAGES.length-1;
   $('#count').textContent=`${cur+1} / ${PAGES.length}`; $('#count').setAttribute('aria-label',`Seite ${cur+1} von ${PAGES.length}`);
   try{history.replaceState(null,'','#seite-'+(cur+1));}catch(e){} /* manche Vorschaufenster sperren das; Bilder sollen trotzdem laden */
-  paintIcons(); drawTimer(); drawMarks();
+  paintIcons(); drawTimer(); drawMarks(); if(window.wegBereit)wegLegen();
   schliesseLupe(); passeFelder();
 }
 
@@ -1567,6 +1584,31 @@ main.addEventListener('click',e=>{
   if(e.target.closest('#oneu'))$$('[data-ord]').forEach(x=>{x.classList.remove('gewaehlt','richtig','falsch');x.querySelector('i').textContent=''});
 });
 $('#frei').value=STUNDE.eigen||'';
+/* ---------- Der Weg steht direkt an den Teilen der Seite: Nummern und Pfeile ---------- */
+const WEG_TAFEL='<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="18" rx="2"/><path d="M8 11h11M8 16h15M11 23l-3 6M21 23l3 6"/></svg>';
+$$('.schreib .links').forEach(l=>{
+  const marke=(ziel,nr,bild,wort)=>'<div class="wegm" data-ziel="'+ziel+'" data-nr="'+nr+'"><b>'+nr+'</b>'+bild+'<small>'+wort+'</small></div>';
+  l.insertAdjacentHTML('beforeend',
+    marke('auftrag-oben',1,img('vermuten'),'Denke')+marke('auftrag-unten',2,img('sprechen'),'Partner')+marke('feld',3,WEG_TAFEL,'Tafel')+
+    '<i class="wegp" data-nach="2">▼</i><i class="wegp" data-nach="3">▼</i>');
+  const t=l.querySelector(':scope>.tasten');
+  if(t)t.insertAdjacentHTML('beforeend','<span class="wegdu"><i>➜</i><b>4</b>'+img('schreiben')+'<span>Du schreibst</span></span>');
+});
+function wegLegen(){
+  const seite=$$('.page')[cur]; if(!seite)return;
+  seite.querySelectorAll('.schreib .links').forEach(l=>{
+    const a=l.querySelector(':scope>.auftrag'), f=l.querySelector(':scope>.feld'); if(!a||!f)return;
+    const m=nr=>l.querySelector('.wegm[data-nr="'+nr+'"]');
+    const eins=m(1), zwei=m(2), drei=m(3);
+    eins.style.top=a.offsetTop+'px';
+    zwei.style.top=(eins.offsetTop+eins.offsetHeight+24)+'px';
+    drei.style.top=Math.max(f.offsetTop+f.offsetHeight/2-drei.offsetHeight/2,zwei.offsetTop+zwei.offsetHeight+30)+'px';
+    const pfeil=(nr,von,bis)=>{const p=l.querySelector('.wegp[data-nach="'+nr+'"]');p.style.top=((von.offsetTop+von.offsetHeight+bis.offsetTop)/2-12)+'px'};
+    pfeil(2,eins,zwei); pfeil(3,zwei,drei);
+  });
+}
+window.wegBereit=true;
+
 drawNeed(); show((+location.hash.replace('#seite-','')||1)-1);
 </script>
 </body>
